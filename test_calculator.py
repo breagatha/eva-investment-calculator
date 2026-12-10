@@ -24,7 +24,7 @@ def test_build_schedule_third_year():
     assert rows[2]["interest"] == Decimal("55.13")
     assert rows[2]["end_balance"] == Decimal("1157.63")
 
-def test_rejects_zero_initial_amount ():
+def test_rejects_zero_initial_amount():
     with pytest.raises(ValueError):
         build_schedule(Decimal("0"), Decimal("5"), 3)
 
