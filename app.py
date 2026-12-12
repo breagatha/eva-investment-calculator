@@ -20,6 +20,8 @@ COLORS = {
     "receipt_text": "#2B2B2B",
     "placeholder_text": "#6B5F4D",
     "field_text": "#2B2B2B",
+    "clear_btn_hover": "#7F1912",
+    "calc_btn_hover": "#2B564A",
 }
 
 FONT_FAMILY = "Intel One Mono"
@@ -99,6 +101,49 @@ subtitle.pack()
 amount_entry = create_field(input_panel, "Initial amount ($)", "e.g. 1,000.00")
 rate_entry = create_field(input_panel, "Interest rate (%)", "e.g. 5")
 years_entry = create_field(input_panel, "Years", "e.g. 10")
+
+# ----- Button actions -----
+def clear_fields():
+    "Erase everything the user typed in the three fields."
+    for entry in (amount_entry, rate_entry, years_entry):
+        entry.delete(0, "end")
+        window.focus()
+
+def on_calculate():
+    print("Calculate clicked!")
+
+# ----- Buttons -----
+button_row = ctk.CTkFrame(input_panel, fg_color="transparent")
+button_row.pack(anchor="w", padx=24, pady=(32, 0))
+
+clear_button = ctk.CTkButton(
+    button_row,
+    text="CLEAR",
+    width=120,
+    height=48,
+    corner_radius=20,
+    fg_color=COLORS["clear_btn"],
+    hover_color=COLORS["clear_btn_hover"],
+    text_color="white",
+    font=ctk.CTkFont(family=FONT_FAMILY, size=16, weight="bold"),
+    command=clear_fields,
+)
+clear_button.pack(side="left")
+
+# Button Calculate
+calculate_button = ctk.CTkButton(
+    button_row,
+    text="CALCULATE",
+    width=216,
+    height=48,
+    corner_radius=20,
+    fg_color=COLORS["calc_btn"],
+    hover_color=COLORS["calc_btn_hover"],
+    text_color="white",
+    font=ctk.CTkFont(family=FONT_FAMILY, size=16, weight="bold"),
+    command=on_calculate,
+)
+calculate_button.pack(side="left", padx=(16, 0))
 
 # ----- Results Panel (right) -----
 results_panel = ctk.CTkFrame(
