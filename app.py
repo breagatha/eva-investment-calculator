@@ -18,10 +18,36 @@ COLORS = {
     "label_text": "#243F38",
     "balance_text": "#243026",
     "receipt_text": "#2B2B2B",
+    "placeholder_text": "#6B5F4D",
+    "field_text": "#2B2B2B",
 }
 
 FONT_FAMILY = "Intel One Mono"
 ASSETS = Path(__file__).parent / "assets"
+
+def create_field(parent, label_text, placeholder):
+    """Create a label with a rounded entry below it. Return the entry."""
+    label = ctk.CTkLabel(
+        parent,
+        text=label_text,
+        font=ctk.CTkFont(family=FONT_FAMILY, size=15, weight="bold"),
+        text_color=COLORS["label_text"],
+    )
+    label.pack(anchor="w", padx=24, pady=(16, 2))
+
+    entry = ctk.CTkEntry(
+        parent,
+        width=352,
+        height=40,
+        corner_radius=20,
+        fg_color=COLORS["field_bg"],
+        text_color=COLORS["field_text"],
+        placeholder_text=placeholder,
+        placeholder_text_color=COLORS["placeholder_text"],
+        font=ctk.CTkFont(family=FONT_FAMILY, size=15),
+    )
+    entry.pack(padx=24)
+    return entry
 
 # Create the main window
 window = ctk.CTk()
@@ -67,6 +93,11 @@ subtitle = ctk.CTkLabel(
     text_color="black",
 )
 subtitle.pack()
+
+# ------ Input Fields -----
+amount_entry = create_field(input_panel, "Initial Amount", "e.g. 1000")
+rate_entry = create_field(input_panel, "Interest Rate (%)", "e.g. 5")
+years_entry = create_field(input_panel, "Years", "e.g. 10")
 
 # ----- Results Panel (right) -----
 results_panel = ctk.CTkFrame(
