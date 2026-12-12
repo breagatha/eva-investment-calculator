@@ -4,6 +4,8 @@ import customtkinter as ctk
 
 from pathlib import Path
 from PIL import Image
+from decimal import Decimal
+from calculator import build_schedule
 
 # Colors from the FIGMA design (EVA Window)
 COLORS = {
@@ -110,7 +112,22 @@ def clear_fields():
         window.focus()
 
 def on_calculate():
-    print("Calculate clicked!")
+    """Read the fields, run the calculation and show the result."""
+    # Read the text from the fields and convert it to numbers
+    initial_amount = Decimal(amount_entry.get().replace(",", ""))
+    rate_percent = Decimal(rate_entry.get().replace(",", ""))
+    years = int(years_entry.get())
+
+    # Ask calculator.py to do the math
+    schedule = build_schedule(initial_amount, rate_percent, years)
+
+    # Get the numbers we want to show
+    final_balance = schedule[-1]["end_balance"]
+    total_interest = final_balance - schedule[0]["start_balance"]
+
+    # Update the card on the screen
+    balance_value.configure(text=f"${final_balance:,.2f}")
+    balance_hint.configure(text=f"Total interest earned: ${total_interest:,.2f}")
 
 # ----- Buttons -----
 button_row = ctk.CTkFrame(input_panel, fg_color="transparent")
@@ -166,6 +183,33 @@ balance_card = ctk.CTkFrame(
 )
 balance_card.place(x=24, y=24)
 balance_card.pack_propagate(False)
+
+balance_label = ctk.CTkLabel(
+    balance_card,
+    text="FINAL BALANCE",
+    height=20,
+    font=ctk.CTkFont(family=FONT_FAMILY, size=14, weight="bold"),
+    text_color=COLORS["balance_text"],
+)
+balance_label.pack(anchor="w", padx=24, pady=(10, 0))
+
+balance_value = ctk.CTkLabel(
+    balance_card,
+    text="$0.00",
+    height=40,
+    font=ctk.CTkFont(family=FONT_FAMILY, size=32, weight="bold"),
+    text_color=COLORS["balance_text"],
+)
+balance_value.pack(anchor="w", padx=24)
+
+balance_hint = ctk.CTkLabel(
+    balance_card,
+    text="Enter your values and press Calculate",
+    height=20,
+    font=ctk.CTkFont(family=FONT_FAMILY, size=14),
+    text_color=COLORS["balance_text"],
+)
+balance_hint.pack(anchor="w", padx=24)
 
 # Receipt Background
 receipt_bg = ctk.CTkFrame(
