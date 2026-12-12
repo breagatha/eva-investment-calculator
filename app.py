@@ -42,6 +42,7 @@ def create_field(parent, label_text, placeholder):
         corner_radius=20,
         fg_color=COLORS["field_bg"],
         text_color=COLORS["field_text"],
+        border_width=0,
         placeholder_text=placeholder,
         placeholder_text_color=COLORS["placeholder_text"],
         font=ctk.CTkFont(family=FONT_FAMILY, size=15),
@@ -95,8 +96,8 @@ subtitle = ctk.CTkLabel(
 subtitle.pack()
 
 # ------ Input Fields -----
-amount_entry = create_field(input_panel, "Initial Amount", "e.g. 1000")
-rate_entry = create_field(input_panel, "Interest Rate (%)", "e.g. 5")
+amount_entry = create_field(input_panel, "Initial amount ($)", "e.g. 1,000.00")
+rate_entry = create_field(input_panel, "Interest rate (%)", "e.g. 5")
 years_entry = create_field(input_panel, "Years", "e.g. 10")
 
 # ----- Results Panel (right) -----
