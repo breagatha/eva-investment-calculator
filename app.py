@@ -6,6 +6,8 @@ from pathlib import Path
 from PIL import Image
 from decimal import Decimal
 from calculator import build_schedule
+from decimal import Decimal, InvalidOperation
+from calculator import build_schedule, MAX_AMOUNT, MAX_RATE, MAX_YEARS
 
 # Colors from the FIGMA design (EVA Window)
 COLORS = {
@@ -24,20 +26,21 @@ COLORS = {
     "field_text": "#2B2B2B",
     "clear_btn_hover": "#7F1912",
     "calc_btn_hover": "#2B564A",
+    "error": "#9F1F16",
 }
 
 FONT_FAMILY = "Intel One Mono"
 ASSETS = Path(__file__).parent / "assets"
 
 def create_field(parent, label_text, placeholder):
-    """Create a label with a rounded entry below it. Return the entry."""
+    """Create a label, a rounded entry and an error message below it."""
     label = ctk.CTkLabel(
         parent,
         text=label_text,
         font=ctk.CTkFont(family=FONT_FAMILY, size=15, weight="bold"),
         text_color=COLORS["label_text"],
     )
-    label.pack(anchor="w", padx=24, pady=(16, 2))
+    label.pack(anchor="w", padx=24, pady=(6, 2))
 
     entry = ctk.CTkEntry(
         parent,
@@ -52,7 +55,18 @@ def create_field(parent, label_text, placeholder):
         font=ctk.CTkFont(family=FONT_FAMILY, size=15),
     )
     entry.pack(padx=24)
-    return entry
+
+    # An empty label that will show the error message
+    error_label = ctk.CTkLabel(
+        parent,
+        text="",
+        height=18,
+        font=ctk.CTkFont(family=FONT_FAMILY, size=13),
+        text_color=COLORS["error"],
+    )
+    error_label.pack(anchor="w", padx=40)
+
+    return entry, error_label
 
 # Create the main window
 window = ctk.CTk()
@@ -100,13 +114,50 @@ subtitle = ctk.CTkLabel(
 subtitle.pack()
 
 # ------ Input Fields -----
-amount_entry = create_field(input_panel, "Initial amount ($)", "e.g. 1,000.00")
-rate_entry = create_field(input_panel, "Interest rate (%)", "e.g. 5")
-years_entry = create_field(input_panel, "Years", "e.g. 10")
+amount_entry, amount_error = create_field(input_panel, "Initial amount ($)", "e.g. 1,000.00")
+rate_entry, rate_error = create_field(input_panel, "Interest rate (%)", "e.g. 5")
+years_entry, years_error = create_field(input_panel, "Years", "e.g. 10")
 
 # ----- Button actions -----
+def parse_decimal(text):
+    """Turn typed text into a decimal or return none"""
+    try:
+        value = Decimal(text.replace(",", ""))
+    except InvalidOperation:
+        return None
+    if not value.is_finite(): # blocks sneaky inputs
+        return None
+    return value
+
+def parse_whole_number(text):
+    """Turn typed text into a whole number or return none"""
+    try:
+        return int(text)
+    except ValueError:
+        return None
+
+def show_field_error(entry, error_label, message):
+    """Paint a field red and show message below it (Figma: EVA Error)."""
+    entry.configure(
+        border_width=1,
+        border_color=COLORS["error"],
+        fg_color=COLORS["input_panel"],
+    )
+    error_label.configure(text=message)
+
+def clear_field_error(entry, error_label):
+    """Return a field to its normal look"""
+    entry.configure(border_width=0, fg_color=COLORS["field_bg"])
+    error_label.configure(text="")
+
 def clear_fields():
-    """Erase everything the user typed in the three fields."""
+    """Reset the whole screen to the empty state"""
+    # Remove error marks
+    clear_field_error(amount_entry, amount_error)
+    clear_field_error(rate_entry, rate_error)
+    clear_field_error(years_entry, years_error)
+
+    # Erase what the user typed
     for entry in (amount_entry, rate_entry, years_entry):
         entry.delete(0, "end")
     window.focus()
@@ -117,20 +168,52 @@ def clear_fields():
 
 
 def on_calculate():
-    """Read the fields, run the calculation and show the result."""
-    # Read the text from the fields and convert it to numbers
-    initial_amount = Decimal(amount_entry.get().replace(",", ""))
-    rate_percent = Decimal(rate_entry.get().replace(",", ""))
-    years = int(years_entry.get())
+    """Check the fields, then calculate and show the result."""
+    #  1. Start clean: remove error marks from a previous attempt
+    clear_field_error(amount_entry, amount_error)
+    clear_field_error(rate_entry, rate_error)
+    clear_field_error(years_entry, years_error)
 
-    # Ask calculator.py to do the math
+    # 2. Try to read the numbers (None means "not a valid number")
+    initial_amount = parse_decimal(amount_entry.get())
+    rate_percent = parse_decimal(rate_entry.get())
+    years = parse_whole_number(years_entry.get())
+
+    # 3. Check each field and mark the ones with problems
+    has_error = False
+
+    if initial_amount is None:
+        show_field_error(amount_entry, amount_error, "Please enter a valid number")
+        has_error = True
+    elif initial_amount <= 0 or initial_amount > MAX_AMOUNT:
+        show_field_error(amount_entry, amount_error, "Must be more than 0, up to 1 billion")
+        has_error = True
+
+    if rate_percent is None:
+        show_field_error(rate_entry, rate_error, "Please enter a valid number")
+        has_error = True
+    elif rate_percent <= 0 or rate_percent > MAX_RATE:
+        show_field_error(rate_entry, rate_error, "Must be more than 0, up to 100")
+        has_error = True
+
+    if years is None:
+        show_field_error(years_entry, years_error, "Please enter a whole number")
+        has_error = True
+    elif years < 1 or years > MAX_YEARS:
+        show_field_error(years_entry, years_error, "Must be from 1 to 100")
+        has_error = True
+
+    # 4. If anything is wrong, show the error card and stop here
+    if has_error:
+        balance_value.configure(text="$0.00")
+        balance_hint.configure(text="Check the highlighted field and try again.")
+        return
+
+    # 5. Everything is valid: do the math and show the result
     schedule = build_schedule(initial_amount, rate_percent, years)
-
-    # Get the numbers we want to show
     final_balance = schedule[-1]["end_balance"]
     total_interest = final_balance - schedule[0]["start_balance"]
 
-    # Update the card on the screen
     balance_value.configure(text=f"${final_balance:,.2f}")
     balance_hint.configure(text=f"Total interest earned: ${total_interest:,.2f}")
 
