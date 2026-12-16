@@ -106,10 +106,15 @@ years_entry = create_field(input_panel, "Years", "e.g. 10")
 
 # ----- Button actions -----
 def clear_fields():
-    "Erase everything the user typed in the three fields."
+    """Erase everything the user typed in the three fields."""
     for entry in (amount_entry, rate_entry, years_entry):
         entry.delete(0, "end")
-        window.focus()
+    window.focus()
+
+    # Reset the card to the empty state.
+    balance_value.configure(text="$0.00")
+    balance_hint.configure(text="Enter your values and press Calculate")
+
 
 def on_calculate():
     """Read the fields, run the calculation and show the result."""
