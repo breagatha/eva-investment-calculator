@@ -4,8 +4,6 @@ import customtkinter as ctk
 
 from pathlib import Path
 from PIL import Image
-from decimal import Decimal
-from calculator import build_schedule
 from decimal import Decimal, InvalidOperation
 from calculator import build_schedule, MAX_AMOUNT, MAX_RATE, MAX_YEARS
 
@@ -27,9 +25,15 @@ COLORS = {
     "clear_btn_hover": "#7F1912",
     "calc_btn_hover": "#2B564A",
     "error": "#9F1F16",
+    "receipt_border": "#908D88",
 }
 
 FONT_FAMILY = "Intel One Mono"
+RECEIPT_WIDTH = 44
+EMPTY_RECEIPT = (
+        "EVA · INVESTMENT REPORT\n\n\n"
+    + "Your report will print here.".center(RECEIPT_WIDTH)
+)
 ASSETS = Path(__file__).parent / "assets"
 
 def create_field(parent, label_text, placeholder):
@@ -150,7 +154,39 @@ def clear_field_error(entry, error_label):
     entry.configure(border_width=0, fg_color=COLORS["field_bg"])
     error_label.configure(text="")
 
-def clear_fields():
+def show_receipt(text):
+    """Replace everything on the receipt with a new text"""
+    receipt_box.configure(state="normal")
+    receipt_box.delete("1.0", "end")
+    receipt_box.insert("1.0", text)
+    receipt_box.configure(state="disabled")
+
+
+def build_receipt_text(schedule, total_interest):
+    """Turn the yearly schedule into the receipt text (Figma: EVA Result)."""
+    lines = []
+    lines.append("EVA · INVESTMENT REPORT")
+    lines.append("")
+    lines.append(f"{'YEAR':<4} {'START':>13} {'INTEREST':>11} {'END':>13}")
+
+    for row in schedule:
+        lines.append(
+            f"{row['year']:>4} "
+            f"${row['start_balance']:>12,.2f} "
+            f"${row['interest']:>10,.2f} "
+            f"${row['end_balance']:>12,.2f}"
+        )
+
+    lines.append("- " * (RECEIPT_WIDTH // 2))
+    total_text = f"${total_interest:,.2f}"
+    lines.append(f"TOTAL INTEREST" + total_text.rjust(RECEIPT_WIDTH - 14))
+
+    lines.append("")
+    lines.append("THANK YOU FOR INVESTING ✦".center(RECEIPT_WIDTH))
+    
+    return "\n".join(lines)
+
+def clear_fields(Event=None):
     """Reset the whole screen to the empty state"""
     # Remove error marks
     clear_field_error(amount_entry, amount_error)
@@ -166,8 +202,9 @@ def clear_fields():
     balance_value.configure(text="$0.00")
     balance_hint.configure(text="Enter your values and press Calculate")
 
+    show_receipt(EMPTY_RECEIPT)
 
-def on_calculate():
+def on_calculate(event=None):
     """Check the fields, then calculate and show the result."""
     #  1. Start clean: remove error marks from a previous attempt
     clear_field_error(amount_entry, amount_error)
@@ -217,6 +254,8 @@ def on_calculate():
     balance_value.configure(text=f"${final_balance:,.2f}")
     balance_hint.configure(text=f"Total interest earned: ${total_interest:,.2f}")
 
+    show_receipt(build_receipt_text(schedule, total_interest))
+
 # ----- Buttons -----
 button_row = ctk.CTkFrame(input_panel, fg_color="transparent")
 button_row.pack(anchor="w", padx=24, pady=(32, 0))
@@ -235,6 +274,8 @@ clear_button = ctk.CTkButton(
 )
 clear_button.pack(side="left")
 
+window.bind("<Escape>", clear_fields) 
+
 # Button Calculate
 calculate_button = ctk.CTkButton(
     button_row,
@@ -249,6 +290,10 @@ calculate_button = ctk.CTkButton(
     command=on_calculate,
 )
 calculate_button.pack(side="left", padx=(16, 0))
+
+# Keyboard shortcut: pressing Enter will trigger the calculation
+window.bind("<Return>", on_calculate)
+window.bind("<KP_Enter>", on_calculate)  # keypad enter key
 
 # ----- Results Panel (right) -----
 results_panel = ctk.CTkFrame(
@@ -309,6 +354,21 @@ receipt_bg = ctk.CTkFrame(
 )
 receipt_bg.place(x=24, y=144)
 receipt_bg.pack_propagate(False)
+receipt_box = ctk.CTkTextbox(
+    receipt_bg,
+    width=430,
+    height=368,
+    corner_radius=0,
+    fg_color=COLORS["receipt_bg"],
+    text_color=COLORS["receipt_text"],
+    border_width=1,
+    border_spacing=12,
+    border_color=COLORS["receipt_border"],
+    font=ctk.CTkFont(family=FONT_FAMILY, size=14, weight="bold"),
+    wrap="none",
+)
+receipt_box.place(x=17, y=20)
+show_receipt(EMPTY_RECEIPT)
 
 # Keep the window open and listening for clicks
 window.mainloop()
